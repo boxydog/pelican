@@ -290,6 +290,23 @@ class RstReader(BaseReader):
         return content, metadata
 
 
+# A level-one heading (ATX "# Title" or Setext "Title" underlined with
+# "=") followed by a block of Markdown metadata at the start of a file.
+MD_HEADING_BEFORE_METADATA = re.compile(
+    r"""
+    \A\s*
+    (?P<heading>
+        \#(?!\#)[^\n]*\S[^\n]*\n          # ATX: "# Title" or "#Title"
+      | [^\n]*\S[^\n]*\n=+[ \t]*\n       # Setext: "Title\n====="
+    )
+    \s*
+    (?P<meta>(?:[\w-]+:(?:[ ].*)?\n(?:[ ]{4}.*\n)*)+)
+    (?=\s*(?:\n|\Z))
+    """,
+    re.VERBOSE,
+)
+
+
 class MarkdownReader(BaseReader):
     """Reader for Markdown files"""
 
@@ -350,11 +367,7 @@ class MarkdownReader(BaseReader):
             if self.settings["MARKDOWN_TITLE_FROM_HEADING"]:
                 # Markdown only recognizes metadata at the start of the file, so
                 # move a heading that precedes the metadata to just after it.
-                text = re.sub(
-                    r"\A\s*(# .+\n)\s*((?:[\w-]+:(?: .*)?\n(?: {4}.*\n)*)+)(?=\s*(?:\n|\Z))",
-                    r"\2\n\1\n",
-                    text,
-                )
+                text = MD_HEADING_BEFORE_METADATA.sub(r"\g<meta>\n\g<heading>\n", text)
             content = self._md.convert(text)
 
         if hasattr(self._md, "Meta"):

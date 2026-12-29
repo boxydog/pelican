@@ -988,6 +988,19 @@ class MdReaderTest(ReaderTest):
                 )
                 self.assertEqual(content, "<p>Text</p>")
 
+    def test_title_from_other_heading_forms_before_metadata(self):
+        for heading in ("#My title\n", "# My title #\n", "My title\n========\n"):
+            with self.subTest(heading=heading):
+                content, metadata = self.read_markdown(
+                    f"{heading}\nDate: 2019-07-15\n\nText\n",
+                    MARKDOWN_TITLE_FROM_HEADING=True,
+                )
+                self.assertEqual(
+                    metadata,
+                    {"title": "My title", "date": SafeDatetime(2019, 7, 15)},
+                )
+                self.assertEqual(content, "<p>Text</p>")
+
     def test_text_after_title_heading_is_not_metadata(self):
         content, metadata = self.read_markdown(
             "# My title\n\nNote: this is\nordinary text.\n",
