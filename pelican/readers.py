@@ -347,12 +347,26 @@ class MarkdownReader(BaseReader):
         self._source_path = source_path
         self._md = Markdown(**self.settings["MARKDOWN"])
         with pelican_open(source_path) as text:
+            if self.settings["MARKDOWN_TITLE_FROM_HEADING"]:
+                # Markdown only recognizes metadata at the start of the file, so
+                # move a heading that precedes the metadata to just after it.
+                text = re.sub(
+                    r"\A\s*(# .+\n)\s*((?:[\w-]+:(?: .*)?\n(?: {4}.*\n)*)+)(?=\s*(?:\n|\Z))",
+                    r"\2\n\1\n",
+                    text,
+                )
             content = self._md.convert(text)
 
         if hasattr(self._md, "Meta"):
             metadata = self._parse_metadata(self._md.Meta)
         else:
             metadata = {}
+
+        if self.settings["MARKDOWN_TITLE_FROM_HEADING"] and "title" not in metadata:
+            heading = re.match(r"<h1[^>]*>(.*?)</h1>\s*", content, re.DOTALL)
+            if heading:
+                metadata["title"] = self.process_metadata("title", heading.group(1))
+                content = content[heading.end() :]
         return content, metadata
 
     def disabled_message(self) -> str:
